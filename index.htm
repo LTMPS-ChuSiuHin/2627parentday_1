@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>25-26 期終家長日面見提示系統</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%);
+            --card-free-grad: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --card-busy-grad: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            --card-break-grad: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            --text-dark: #1e293b;
+            --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg-gradient); min-height: 100vh; margin: 0; padding: 20px;
+            color: var(--text-dark); -webkit-tap-highlight-color: transparent;
+        }
+
+        h1 { text-align: center; font-size: 2.4em; margin-bottom: 20px; color: #0f172a; font-weight: 800; }
+
+        .nav-tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 25px; flex-wrap: wrap; }
+        .nav-btn {
+            background-color: #fff; border: 2px solid #cbd5e1; padding: 12px 20px; font-size: 1.05em;
+            font-weight: 700; border-radius: 40px; cursor: pointer; color: #475569; transition: all 0.2s; box-shadow: var(--shadow-sm);
+        }
+        .nav-btn:active { transform: scale(0.95); }
+        .nav-btn.active { background-color: #2563eb; color: #fff; border-color: #2563eb; box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3); }
+
+        .view-section { display: none; max-width: 1400px; margin: 0 auto; }
+        .view-section.active { display: block; animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 24px; }
+
+        .floor-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 2px dashed #cbd5e1; }
+        .floor-btn { background-color: #f8fafc; border: 2px solid #cbd5e1; padding: 12px 24px; border-radius: 16px; cursor: pointer; font-weight: 700; font-size: 1.1em; color: #475569; }
+        .floor-btn.active { background-color: #0f172a; color: #fff; border-color: #0f172a; }
+
+        /* 登記處專屬網格排版 (1行3班，共顯示6班為2行) */
+        #admin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        @media (max-width: 1024px) { #admin-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 768px) { #admin-grid { grid-template-columns: 1fr; } }
+
+        .admin-card { background-color: #fff; border-radius: 20px; padding: 20px; box-shadow: var(--shadow-md); border: 1px solid #e2e8f0; display: flex; flex-direction: column;}
+        .a-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 12px; margin-bottom: 10px; flex-wrap: wrap; gap: 10px;}
+        .a-class-name { font-size: 2em; font-weight: 800; color: #334155; }
+        
+        .btn-undo { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; padding: 6px 14px; border-radius: 12px; font-size: 0.9em; font-weight: bold; cursor: pointer; transition: all 0.2s; }
+        .btn-undo:hover:not(:disabled) { background: #e2e8f0; color: #0f172a; }
+        .btn-undo:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-edit-mode { background: #f8fafc; color: #3b82f6; border: 1px solid #bfdbfe; padding: 6px 14px; border-radius: 12px; font-size: 0.9em; font-weight: bold; cursor: pointer; transition: all 0.2s; }
+        .btn-edit-mode.active { background: #3b82f6; color: white; border-color: #2563eb; }
+
+        .status-pill { padding: 6px 16px; border-radius: 30px; font-weight: 800; font-size: 1em; color: white;}
+        .pill-free { background-color: #10b981; }
+        .pill-busy { background-color: #ef4444; }
+        .pill-break { background-color: #f59e0b; } 
+
+        .student-list { flex-grow: 1; overflow-y: auto; padding-right: 10px; margin-top: 10px; -webkit-overflow-scrolling: touch; }
+        .student-list::-webkit-scrollbar { width: 6px; }
+        .student-list::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 10px; }
+
+        #admin-grid .student-list { height: 310px; max-height: 310px; overflow-y: auto; }
+
+        .student-row {
+            display: flex; justify-content: space-between; align-items: center; padding: 14px 16px;
+            margin-bottom: 10px; border-radius: 14px; cursor: pointer; font-weight: 700; font-size: 1.05em;
+            border: 2px solid transparent; user-select: none; transition: transform 0.1s;
+        }
+        .student-row:active { transform: scale(0.97); }
+        .s-pending { background-color: #f8fafc; border-color: #e2e8f0; color: #64748b; }
+        .s-registered { background-color: #fffbeb; border-color: #fde68a; color: #d97706; }
+        .s-registered::after { content: '⏳ 已登記'; font-size: 0.85em; background: #fef3c7; padding: 4px 10px; border-radius: 12px; }
+        .s-interviewing { background-color: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+        .s-interviewing::after { content: '🔴 面見中'; font-size: 0.85em; background: #fecaca; padding: 4px 10px; border-radius: 12px; }
+        .s-finished { background-color: #f0fdf4; border-color: #bbf7d0; color: #166534; opacity: 0.6; text-decoration: line-through; }
+        .s-finished::after { content: '✔️ 完成'; font-size: 0.85em; text-decoration: none; display: inline-block; }
+
+        .is-next-inline { border: 2px solid #3b82f6 !important; background-color: #eff6ff; position: relative; }
+        .is-next-inline::before { content: '🔜 下一位'; position: absolute; left: -10px; top: -12px; background: #3b82f6; color: white; font-size: 0.75em; padding: 4px 10px; border-radius: 10px; box-shadow: var(--shadow-sm); }
+
+        /* 支援警報設計 */
+        @keyframes severe-alert {
+            0% { background-color: #fff; box-shadow: 0 0 5px rgba(239, 68, 68, 0.2); }
+            100% { background-color: #fef2f2; box-shadow: 0 0 25px rgba(239, 68, 68, 0.8); border-color: #ef4444; }
+        }
+        @keyframes pulse-opacity {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0.8; transform: scale(1.05); }
+        }
+        @keyframes flash-border {
+            0% { border-color: #ef4444; box-shadow: 0 0 10px rgba(239,68,68,0.5); }
+            100% { border-color: #b91c1c; box-shadow: 0 0 30px rgba(239,68,68,1); }
+        }
+
+        .support-alert {
+            animation: severe-alert 0.6s infinite alternate !important;
+            border: 3px solid #ef4444 !important;
+        }
+        .support-badge {
+            background-color: #dc2626; color: white; padding: 6px 16px; 
+            border-radius: 20px; font-weight: 900; font-size: 1.1em; 
+            animation: pulse-opacity 0.6s infinite alternate; display: inline-block;
+            border: 2px solid #b91c1c; box-shadow: 0 4px 6px rgba(220, 38, 38, 0.4);
+            letter-spacing: 1px;
+        }
+
+        /* 等候室資訊面板 */
+        .waiting-info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; }
+        @media (max-width: 1000px) { .waiting-info-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 650px) { .waiting-info-grid { grid-template-columns: 1fr; } }
+        .info-card { background: #fff; border-radius: 24px; padding: 25px; box-shadow: var(--shadow-md); border-top: 8px solid #cbd5e1; text-align: center; transition: all 0.3s;}
+        .info-card.busy { border-top-color: #ef4444; }
+        .info-card.free { border-top-color: #10b981; }
+        .info-card.break { border-top-color: #f59e0b; }
+        .i-class { font-size: 2.5em; font-weight: 900; color: #1e293b; margin-bottom: 10px; }
+        .i-current { font-size: 1.3em; color: #475569; margin-bottom: 15px; min-height: 35px; }
+        .i-next-box { background: #eff6ff; border: 2px dashed #bfdbfe; border-radius: 16px; padding: 15px; margin-top: 15px; }
+        .i-next-title { font-size: 1em; color: #3b82f6; font-weight: bold; margin-bottom: 5px; }
+        .i-next-name { font-size: 1.8em; font-weight: 800; color: #1e3a8a; }
+
+        /* 大螢幕專屬：當只有一班時置中及放大 */
+        .waiting-info-grid.single-layout {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .waiting-info-grid.single-layout .info-card {
+            width: 100%;
+            max-width: 750px;
+            padding: 40px;
+        }
+        .waiting-info-grid.single-layout .i-class { font-size: 3.5em; }
+        .waiting-info-grid.single-layout .i-current { font-size: 1.8em; margin-bottom: 25px; }
+        .waiting-info-grid.single-layout .i-next-box { padding: 25px; margin-top: 30px; }
+        .waiting-info-grid.single-layout .i-next-title { font-size: 1.2em; }
+        .waiting-info-grid.single-layout .i-next-name { font-size: 2.5em; }
+
+        /* 班主任面版佈局 */
+        .teacher-setup { background: #fff; max-width: 500px; margin: 40px auto; padding: 40px; border-radius: 24px; box-shadow: var(--shadow-lg); text-align: center; }
+        .teacher-setup select { width: 100%; padding: 16px; margin-bottom: 25px; font-size: 1.3em; border-radius: 16px; border: 2px solid #cbd5e1; }
+        .btn-primary { background: #0f172a; color: white; width: 100%; padding: 18px; font-size: 1.3em; font-weight: bold; border-radius: 16px; border: none; cursor: pointer; }
+        
+        .teacher-panel-layout {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+            align-items: flex-start;
+        }
+        .teacher-left-col { flex: 1 1 350px; min-width: 300px; }
+        .teacher-right-col { flex: 1.5 1 400px; min-width: 350px; }
+        
+        .single-teacher-panel { display: none; }
+        .single-teacher-panel.active { display: block; animation: fadeIn 0.4s ease; }
+        
+        .teacher-card {
+            aspect-ratio: 1 / 1; border-radius: 36px; color: white; padding: 25px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            box-shadow: var(--shadow-lg); position: relative; margin-bottom: 20px; transition: all 0.3s;
+            cursor: default; 
+        }
+        .teacher-card.free { background: var(--card-free-grad); }
+        .teacher-card.busy { background: var(--card-busy-grad); }
+        .teacher-card.break { background: var(--card-break-grad); }
+        
+        .t-class-name { font-size: 4.5em; font-weight: 900; margin: 0; text-shadow: 0 4px 10px rgba(0,0,0,0.2); position: relative; z-index: 5;}
+        .t-timer { font-size: 3.5em; font-weight: bold; font-family: monospace; text-shadow: 0 2px 5px rgba(0,0,0,0.2); margin: 10px 0; position: relative; z-index: 5;}
+        .t-student-info { font-size: 1.6em; font-weight: 800; background: #fff; color: #dc2626; padding: 10px 25px; border-radius: 20px; margin-top: 5px; box-shadow: var(--shadow-sm); text-align: center; position: relative; z-index: 5;}
+        
+        .teacher-actions-container {
+            background: #fff; padding: 20px; border-radius: 24px; box-shadow: var(--shadow-md); 
+            display: flex; flex-direction: column; gap: 15px; margin-bottom: 25px;
+        }
+        .btn-t-action { padding: 16px 24px; border-radius: 16px; font-size: 1.2em; font-weight: bold; cursor: pointer; border: none; width: 100%; transition: opacity 0.2s; }
+        .btn-t-action:hover { opacity: 0.85; }
+        .btn-t-main { background: #fee2e2; color: #991b1b; border: 2px solid #fca5a5; }
+        .btn-t-break { background: #fef08a; color: #854d0e; border: 2px solid #fde047; }
+        .btn-t-feedback { background: #e0f2fe; color: #0369a1; border: 2px solid #bae6fd; }
+        .btn-t-support { background: #ef4444; color: #fff; border: 2px solid #b91c1c; }
+        .btn-t-support-active { background: #10b981; color: #fff; border: 2px solid #059669; }
+        
+        .teacher-readonly-list {
+            background: #fff; border-radius: 24px; padding: 20px; box-shadow: var(--shadow-md); 
+            display: flex; flex-direction: column; max-height: 750px;
+        }
+
+        .btn-back { background: transparent; border: 2px solid #94a3b8; color: #64748b; padding: 12px 24px; border-radius: 20px; font-weight: bold; font-size: 1.1em; cursor: pointer; }
+
+        /* 編排頁面 (Setup Editor) */
+        .setup-card { background: #fff; border-radius: 20px; padding: 30px; box-shadow: var(--shadow-md); margin-bottom: 20px; overflow-x: auto; }
+        
+        .auto-schedule-box {
+            background: #f8fafc; padding: 15px 20px; border-radius: 16px; border: 2px dashed #cbd5e1; margin-bottom: 20px;
+            display: flex; flex-wrap: wrap; gap: 15px; align-items: center;
+        }
+        .auto-input { padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.1em; width: 60px; text-align: center;}
+        
+        .editor-table { width: 100%; border-collapse: collapse; margin-top: 5px; min-width: 600px;}
+        .editor-table th { background: #f1f5f9; padding: 12px; text-align: left; font-size: 1.1em; color: #334155; border-radius: 8px;}
+        .editor-table td { padding: 8px; border-bottom: 1px solid #e2e8f0; background: #fff;}
+        .editor-table input { padding: 12px; border-radius: 10px; border: 2px solid #cbd5e1; font-size: 1.1em; width: 100%; box-sizing: border-box; }
+        
+        /* 拖曳樣式 */
+        .editor-table tr { transition: background 0.2s; }
+        .editor-table tr.dragging { opacity: 0.5; background: #e2e8f0 !important; box-shadow: inset 0 0 10px rgba(0,0,0,0.1); }
+        .drag-handle { cursor: grab; text-align: center; color: #94a3b8; font-size: 1.8em; user-select: none; width: 40px; }
+        .drag-handle:active { cursor: grabbing; }
+
+        .btn-delete-row { background: #fee2e2; color: #ef4444; border: none; padding: 12px 16px; border-radius: 10px; font-weight: bold; cursor: pointer; width: 100%;}
+
+        /* 試算表貼上 Modal 樣式 */
+        .paste-mode-tabs { display: flex; gap: 10px; margin-bottom: 12px; }
+        .paste-tab-btn {
+            flex: 1; padding: 10px 14px; border-radius: 12px; border: 2px solid #cbd5e1;
+            background: #f8fafc; color: #475569; font-weight: 700; font-size: 1em; cursor: pointer; transition: all 0.2s;
+        }
+        .paste-tab-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+        .paste-hint {
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px;
+            font-size: 0.92em; color: #334155; margin-bottom: 12px; line-height: 1.5;
+        }
+        .paste-options {
+            display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 12px;
+            font-size: 0.95em; color: #334155; font-weight: 600;
+        }
+        .paste-options label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+        .paste-toolbar {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+            margin-bottom: 8px;
+        }
+        .paste-tool-btn {
+            background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 6px 12px;
+            border-radius: 10px; font-size: 0.9em; font-weight: 700; cursor: pointer; transition: all 0.15s;
+        }
+        .paste-tool-btn:hover { background: #e2e8f0; }
+
+        /* 互動試算表表格 */
+        .paste-grid-wrapper {
+            max-height: 360px; overflow-y: auto; border: 2px solid #cbd5e1; border-radius: 12px;
+            margin-bottom: 12px; background: #fff;
+        }
+        .paste-grid-table {
+            width: 100%; border-collapse: collapse; table-layout: fixed;
+        }
+        .paste-grid-table thead th {
+            position: sticky; top: 0; z-index: 2;
+            background: #f1f5f9; color: #1e293b; font-weight: 800; font-size: 0.95em;
+            padding: 10px 8px; border-bottom: 2px solid #cbd5e1; border-right: 1px solid #e2e8f0;
+            text-align: center;
+        }
+        .paste-grid-table thead th:last-child { border-right: none; }
+        .paste-grid-table tbody td {
+            border-bottom: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0; padding: 0;
+        }
+        .paste-grid-table tbody td:last-child { border-right: none; }
+        .paste-grid-row-num {
+            background: #f8fafc; color: #64748b; font-size: 0.85em; font-weight: 700;
+            text-align: center; user-select: none;
+        }
+        .paste-cell-input {
+            width: 100%; border: none; padding: 8px 10px; font-size: 0.95em; color: #0f172a;
+            box-sizing: border-box; outline: none; background: transparent;
+            font-family: inherit;
+        }
+        .paste-cell-input:focus {
+            background: #eff6ff; box-shadow: inset 0 0 0 2px #3b82f6;
+        }
+        .paste-cell-input::placeholder { color: #cbd5e1; font-size: 0.85em; }
+
+        .paste-preview-box {
+            background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 10px 14px;
+            font-size: 0.95em; color: #1e3a8a; margin-bottom: 14px; max-height: 95px; overflow-y: auto;
+        }
+
+        /* 意見查閱列表 */
+        .feedback-card { background: #fff; border-radius: 20px; padding: 20px; box-shadow: var(--shadow-sm); border: 1px solid #e2e8f0; border-left: 6px solid #3b82f6; display: flex; flex-direction: column; gap: 10px; }
+        .fb-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #cbd5e1; padding-bottom: 10px; }
+        .fb-class { font-size: 1.3em; font-weight: 800; color: #1e3a8a; background: #eff6ff; padding: 4px 12px; border-radius: 10px;}
+        .fb-time { font-size: 0.9em; color: #64748b; }
+        .fb-student { font-size: 1.1em; font-weight: 700; color: #0f172a; margin-top: 5px;}
+        .fb-content { font-size: 1.1em; color: #334155; background: #f8fafc; padding: 15px; border-radius: 12px; white-space: pre-wrap; line-height: 1.5;}
+        .fb-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+        .btn-fb-edit { background: #e0f2fe; color: #0369a1; border: none; padding: 6px 16px; border-radius: 10px; font-weight: bold; cursor: pointer; }
+        .btn-fb-delete { background: #fee2e2; color: #b11c1c; border: none; padding: 6px 16px; border-radius: 10px; font-weight: bold; cursor: pointer; }
+
+        /* Modal */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; padding: 15px; box-sizing: border-box; }
+        .modal-overlay.active { display: flex; animation: fadeIn 0.2s; }
+        .modal-content { background: #fff; padding: 26px 30px; border-radius: 24px; width: 95%; max-width: 500px; max-height: 92vh; overflow-y: auto; box-shadow: var(--shadow-lg); text-align: left; }
+        .modal-content h3 { margin-top: 0; margin-bottom: 14px; font-size: 1.45em; text-align: center; }
+        .modal-content textarea { width: 100%; height: 150px; padding: 15px; border-radius: 12px; border: 2px solid #cbd5e1; font-size: 1.1em; margin-bottom: 15px; resize: vertical; box-sizing: border-box; }
+        .modal-btns { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+    </style>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, addDoc, serverTimestamp, writeBatch, query } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAL3coGmBnIRATzeTXGrTfoybIPoFAN2jw",
+            authDomain: "ltmps-admin.firebaseapp.com",
+            projectId: "ltmps-admin",
+            storageBucket: "ltmps-admin.firebasestorage.app",
+            messagingSenderId: "856697746872",
+            appId: "1:856697746872:web:2d722703b3cf4fab420b4d"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let systemData = {};
+        let feedbackData = []; 
+        let currentFloor = '一樓 XSpace'; 
+        let myClass = null; 
+        let editingFeedbackId = null; 
+        let editingFeedbackClass = null;
+        let adminEditMode = {}; // 記錄各班的修改模式狀態
+        let editingStateStudent = null; // 記錄正在修改狀態的學生
+        let pasteMode = 'single'; // 'single' | 'bulk'
+        const DEFAULT_PASTE_ROWS = 36;
+        
+        const floorMap = {
+            '一樓 XSpace': ['1A', '1B', '1C', '1D', '1E', '2A'],
+            '二樓 視藝室': ['2B', '2C', '2D', '2E', '3B'],
+            '三樓 InnoSpace': ['3A'],
+            '四樓 舞蹈室': ['3C', '3D', '3E', '4A', '4B', '4C'],
+            '五樓 音樂室': ['4D', '4E', '5A', '5B', '5C', '5D'],
+            '6E 課室': ['5E']
+        };
+        const classList = Object.values(floorMap).flat().sort();
+
+        onSnapshot(collection(db, "classes"), (snapshot) => {
+            snapshot.docs.forEach(doc => { systemData[doc.id] = doc.data(); });
+            renderAll();
+        });
+
+        const qFeedback = query(collection(db, "feedbacks")); 
+        onSnapshot(qFeedback, (snapshot) => {
+            feedbackData = [];
+            snapshot.docs.forEach(doc => { feedbackData.push({ id: doc.id, ...doc.data() }); });
+            if (document.getElementById('view-feedback-list').classList.contains('active')) {
+                renderFeedbackList();
+            }
+        });
+
+        async function updateFirebase(className, newData) {
+            try { await setDoc(doc(db, "classes", className), newData, { merge: true }); } 
+            catch (error) { console.error(error); alert("網路錯誤，資料更新失敗！"); }
+        }
+
+        function saveSnapshot(room) {
+            const snap = JSON.parse(JSON.stringify(room));
+            delete snap.historySnapshot;
+            room.historySnapshot = snap;
+        }
+
+        function updateLockedNextStudent(room) {
+            if (!room.schedule) return;
+            const registered = room.schedule.filter(s => s.state === 'registered');
+            if (registered.length === 0) { room.lockedNextClassNo = null; return; }
+            if (room.lockedNextClassNo) {
+                const stillValid = registered.find(s => s.classNo === room.lockedNextClassNo);
+                if (stillValid) return; 
+            }
+            const tempSorted = [...registered].sort((a, b) => a.time.localeCompare(b.time));
+            room.lockedNextClassNo = tempSorted[0].classNo;
+        }
+
+        function getLockedNextStudentObj(room) {
+            if (!room || !room.lockedNextClassNo || !room.schedule) return null;
+            return room.schedule.find(s => s.classNo === room.lockedNextClassNo) || null;
+        }
+
+        // =======================
+        // UI 切換及全局功能
+        // =======================
+        window.switchView = function(viewName) {
+            if (viewName === 'feedback-list') {
+                const pwd = prompt("請輸入管理員密碼以查閱意見：");
+                if (pwd !== "ltmps") { alert("密碼錯誤，拒絕存取。"); return; }
+            }
+
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(`view-${viewName}`).classList.add('active');
+            document.getElementById(`btn-tab-${viewName}`).classList.add('active');
+            
+            if(viewName === 'setup') window.loadScheduleEditor();
+            if(viewName === 'feedback-list') renderFeedbackList();
+            renderAll();
+        }
+
+        window.switchFloor = function(floorName) { currentFloor = floorName; renderAll(); }
+
+        window.advanceStudentState = function(className, classNo) {
+            let room = systemData[className] || { status: 'free', schedule: [] };
+            let student = room.schedule.find(s => s.classNo === classNo);
+
+            if (student.state === 'registered' && room.status === 'break') {
+                alert("老師正在小休，暫時不能安排面見！\n請等待老師狀態改為「空閒中」。");
+                return;
+            }
+
+            if (student.state === 'registered' && room.status === 'busy') {
+                alert("課室正在面見中！\n等候室不能安排下一位家長，請等待老師結束當前面見轉為「空閒中」。");
+                return;
+            }
+
+            if (student.state === 'interviewing') {
+                alert("等候室不能結束面見！\n必須由老師於「班主任面見面版」點擊結束。");
+                return;
+            }
+
+            saveSnapshot(room);
+
+            if (student.state === 'pending') { student.state = 'registered'; } 
+            else if (student.state === 'registered') {
+                let current = room.schedule.find(s => s.state === 'interviewing');
+                if (current) current.state = 'finished';
+                student.state = 'interviewing';
+                room.status = 'busy'; room.startTime = Date.now();
+                room.currentStudent = { name: student.name, classNo: student.classNo };
+            } 
+            
+            updateLockedNextStudent(room);
+            updateFirebase(className, room);
+        }
+
+        window.undoLastAction = function(className) {
+            let room = systemData[className];
+            if (room && room.historySnapshot) {
+                updateFirebase(className, room.historySnapshot).then(() => {
+                    updateFirebase(className, { historySnapshot: null });
+                });
+            }
+        }
+        
+        window.toggleEditMode = function(className) {
+            adminEditMode[className] = !adminEditMode[className];
+            renderAdminGrid();
+        }
+
+        window.openStateModal = function(className, classNo, studentName) {
+            editingStateStudent = { className, classNo };
+            document.getElementById('state-modal-student').innerText = `${classNo}號 ${studentName}`;
+            document.getElementById('state-modal').classList.add('active');
+        }
+
+        window.closeStateModal = function() {
+            document.getElementById('state-modal').classList.remove('active');
+            editingStateStudent = null;
+        }
+
+        window.confirmStateEdit = function(newState) {
+            if (!editingStateStudent) return;
+            const { className, classNo } = editingStateStudent;
+            let room = systemData[className];
+            if (!room) return;
+
+            saveSnapshot(room);
+
+            let student = room.schedule.find(s => s.classNo === classNo);
+            if (student) {
+                if (student.state === 'interviewing') {
+                    room.status = 'free';
+                    room.startTime = null;
+                    room.currentStudent = null;
+                }
+                student.state = newState;
+                updateLockedNextStudent(room);
+                updateFirebase(className, room);
+            }
+            closeStateModal();
+            adminEditMode[className] = false; 
+        }
+
+        // === 班主任面板邏輯 ===
+        window.enterTeacherPanel = function() {
+            myClass = `${document.getElementById('select-grade').value}${document.getElementById('select-class').value}`;
+            document.getElementById('teacher-setup').style.display = 'none';
+            document.getElementById('teacher-panel-view').classList.add('active');
+            renderAll();
+        }
+        window.exitTeacherPanel = function() {
+            myClass = null;
+            document.getElementById('teacher-setup').style.display = 'block';
+            document.getElementById('teacher-panel-view').classList.remove('active');
+        }
+
+        window.toggleTeacherStatus = function() {
+            if (!myClass) return;
+            let room = systemData[myClass] || { status: 'free', schedule: [] };
+            saveSnapshot(room);
+
+            if (room.status === 'busy') {
+                room.status = 'free'; room.startTime = null;
+                if (room.currentStudent) {
+                    let current = room.schedule.find(s => s.state === 'interviewing');
+                    if (current) current.state = 'finished';
+                }
+                room.currentStudent = null;
+                updateLockedNextStudent(room);
+                updateFirebase(myClass, room);
+            }
+        }
+
+        window.finishAndBreak = function() {
+            if (!myClass) return;
+            let room = systemData[myClass] || { status: 'free', schedule: [] };
+            if (room.status !== 'busy') return;
+
+            saveSnapshot(room);
+            room.status = 'break';
+            room.startTime = null;
+            if (room.currentStudent) {
+                let current = room.schedule.find(s => s.state === 'interviewing');
+                if (current) current.state = 'finished';
+            }
+            room.currentStudent = null;
+            updateLockedNextStudent(room);
+            updateFirebase(myClass, room);
+        }
+
+        window.setBreakStatus = function() {
+            if (!myClass) return;
+            let room = systemData[myClass];
+            saveSnapshot(room);
+            if(room.status === 'busy') return alert("請先結束當前面見，再切換小休。");
+            room.status = room.status === 'break' ? 'free' : 'break';
+            room.startTime = null; 
+            updateFirebase(myClass, room);
+        }
+
+        window.toggleSupportRequest = function() {
+            if (!myClass) return;
+            let room = systemData[myClass] || { status: 'free', schedule: [], needsSupport: false };
+            updateFirebase(myClass, { needsSupport: !room.needsSupport });
+        }
+
+        // 意見 Modal 邏輯
+        window.openFeedbackModal = function() {
+            if (!myClass || !systemData[myClass]) return;
+            editingFeedbackClass = myClass;
+            let room = systemData[myClass];
+            
+            let defaultStudent = room.currentStudent; 
+            if(!defaultStudent) {
+                let finished = (room.schedule || []).filter(s => s.state === 'finished');
+                if(finished.length > 0) defaultStudent = finished[finished.length - 1];
+            }
+
+            let selectHtml = `<option value="N/A" data-name="N/A">一般班級備註 (目前無特定對象)</option>`;
+            let sortedSchedule = [...(room.schedule || [])].sort((a,b) => parseInt(a.classNo || 0) - parseInt(b.classNo || 0));
+            
+            sortedSchedule.forEach(stu => {
+                let selected = (defaultStudent && defaultStudent.classNo === stu.classNo) ? "selected" : "";
+                selectHtml += `<option value="${stu.classNo}" data-name="${stu.name}" ${selected}>${stu.classNo}號 ${stu.name}</option>`;
+            });
+
+            document.getElementById('feedback-student-select').innerHTML = selectHtml;
+            document.getElementById('feedback-modal').classList.add('active');
+            document.getElementById('feedback-text').value = '';
+        }
+
+        window.closeFeedbackModal = function() { 
+            document.getElementById('feedback-modal').classList.remove('active'); 
+            editingFeedbackId = null; 
+        }
+
+        window.submitFeedback = async function() {
+            const text = document.getElementById('feedback-text').value;
+            if(!text.trim()) return alert("請輸入意見內容");
+
+            const selectEl = document.getElementById('feedback-student-select');
+            const selectedOption = selectEl.options[selectEl.selectedIndex];
+            const classNo = selectedOption.value;
+            const studentName = selectedOption.getAttribute('data-name');
+            const targetClass = editingFeedbackClass || myClass;
+
+            try {
+                if (editingFeedbackId) {
+                    await updateDoc(doc(db, "feedbacks", editingFeedbackId), { content: text, classNo: classNo, studentName: studentName });
+                    alert("✅ 意見已成功更新！");
+                } else {
+                    await addDoc(collection(db, "feedbacks"), {
+                        className: targetClass,
+                        studentName: studentName,
+                        classNo: classNo,
+                        content: text,
+                        timestamp: serverTimestamp()
+                    });
+                    alert("✅ 意見已成功儲存至 Firebase 雲端！");
+                }
+                closeFeedbackModal();
+            } catch (e) { alert("上傳失敗，請檢查網絡連線。"); }
+        }
+
+        window.editFeedback = function(id, content, fClass, fClassNo) {
+            editingFeedbackId = id;
+            editingFeedbackClass = fClass;
+
+            let selectHtml = `<option value="N/A" data-name="N/A">一般班級備註 (目前無特定對象)</option>`;
+            if (systemData[fClass] && systemData[fClass].schedule) {
+                 let sortedSchedule = [...systemData[fClass].schedule].sort((a,b) => parseInt(a.classNo || 0) - parseInt(b.classNo || 0));
+                 sortedSchedule.forEach(stu => {
+                     let selected = (fClassNo === stu.classNo) ? "selected" : "";
+                     selectHtml += `<option value="${stu.classNo}" data-name="${stu.name}" ${selected}>${stu.classNo}號 ${stu.name}</option>`;
+                 });
+            } else {
+                 selectHtml += `<option value="${fClassNo}" data-name="N/A" selected>${fClassNo}號</option>`;
+            }
+            
+            document.getElementById('feedback-student-select').innerHTML = selectHtml;
+            document.getElementById('feedback-text').value = content;
+            document.getElementById('feedback-modal').classList.add('active');
+        }
+
+        window.deleteFeedback = async function(id) {
+            if(confirm("確定要永久刪除這筆意見紀錄嗎？")) {
+                try { await deleteDoc(doc(db, "feedbacks", id)); alert("✅ 已刪除"); } 
+                catch(e) { alert("刪除失敗"); }
+            }
+        }
+
+        // 全校名單強制以時間排序
+        window.sortAllByTime = async function() {
+            if (!confirm('確定要將全校所有班別的名單，強制以「面見時間」重新排序嗎？')) return;
+            
+            const batch = writeBatch(db);
+            classList.forEach(className => {
+                let room = systemData[className];
+                if (room && room.schedule && room.schedule.length > 0) {
+                    let sortedSchedule = [...room.schedule].sort((a, b) => {
+                        let timeA = a.time || "";
+                        let timeB = b.time || "";
+                        return timeA.localeCompare(timeB);
+                    });
+                    const ref = doc(db, 'classes', className);
+                    batch.set(ref, { schedule: sortedSchedule }, { merge: true });
+                }
+            });
+            
+            try { 
+                await batch.commit(); 
+                alert('✅ 全校班別已成功以「面見時間」排序！'); 
+            } 
+            catch (e) { 
+                alert('排序失敗，請檢查網絡連線。'); 
+            }
+        }
+
+        window.resetDayStatus = async function() {
+            const pwd = prompt("請輸入管理員密碼以進行安全重設：");
+            if (pwd !== "ltmps") { alert("密碼錯誤，拒絕重設。"); return; }
+            if (!confirm('⚠️ 警告：這會將全校的面見狀態及進度重置為「未到達/空閒」。\n確定執行？')) return;
+            
+            const batch = writeBatch(db);
+            classList.forEach(className => {
+                let room = systemData[className] || { schedule: [] };
+                let newSchedule = (room.schedule || []).map(s => ({...s, state: 'pending'}));
+                const ref = doc(db, 'classes', className);
+                batch.set(ref, {
+                    status: 'free', startTime: null, currentStudent: null, lockedNextClassNo: null, historySnapshot: null, schedule: newSchedule, needsSupport: false
+                }, { merge: true });
+            });
+            try { await batch.commit(); alert('✅ 面見進度重置成功！'); } 
+            catch (e) { alert('重置失敗，請檢查網絡。'); }
+        }
+
+        // =======================
+        // 試算表互動表格貼上功能 (預設 36 行)
+        // =======================
+        function normalizeTimeStr(raw) {
+            if (!raw) return null;
+            const match = raw.trim().match(/^(\d{1,2}):(\d{1,2})/);
+            if (!match) return null;
+            const h = parseInt(match[1], 10);
+            const m = parseInt(match[2], 10);
+            if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        function isHeaderRow(cols) {
+            const joined = cols.slice(0, 4).join(' ').toLowerCase();
+            return /(班別|學號|學生姓名|姓名|預約時間|面見時間|\bclass\b|\bno\.?\b|\bname\b|\btime\b)/.test(joined);
+        }
+
+        function getPasteColumns() {
+            if (pasteMode === 'single') {
+                return [
+                    { key: 'classNo', label: '學號', width: '20%', placeholder: '例: 1' },
+                    { key: 'name', label: '姓名', width: '48%', placeholder: '例: 陳大文' },
+                    { key: 'time', label: '時間', width: '32%', placeholder: '例: 09:00' }
+                ];
+            }
+            return [
+                { key: 'className', label: '班別', width: '16%', placeholder: '例: 1A' },
+                { key: 'classNo', label: '學號', width: '16%', placeholder: '例: 1' },
+                { key: 'name', label: '姓名', width: '42%', placeholder: '例: 陳大文' },
+                { key: 'time', label: '時間', width: '26%', placeholder: '例: 09:00' }
+            ];
+        }
+
+        function createPasteGridRowHTML(rowIndex, cols) {
+            let cells = `<td class="paste-grid-row-num">${rowIndex + 1}</td>`;
+            cols.forEach((col, colIndex) => {
+                const ph = rowIndex === 0 ? `placeholder="${col.placeholder}"` : '';
+                cells += `<td><input type="text" class="paste-cell-input" data-row="${rowIndex}" data-col="${colIndex}" ${ph}></td>`;
+            });
+            return `<tr>${cells}</tr>`;
+        }
+
+        function renderPasteGrid(rowCount = DEFAULT_PASTE_ROWS) {
+            const cols = getPasteColumns();
+            const thead = document.getElementById('paste-grid-thead');
+            const tbody = document.getElementById('paste-grid-tbody');
+
+            let headHtml = `<tr><th style="width: 44px;">#</th>`;
+            cols.forEach(col => {
+                headHtml += `<th style="width: ${col.width};">${col.label}</th>`;
+            });
+            headHtml += `</tr>`;
+            thead.innerHTML = headHtml;
+
+            let bodyHtml = '';
+            for (let r = 0; r < rowCount; r++) {
+                bodyHtml += createPasteGridRowHTML(r, cols);
+            }
+            tbody.innerHTML = bodyHtml;
+            updatePasteRowCounter();
+        }
+
+        window.appendPasteGridRows = function(count = 10) {
+            const tbody = document.getElementById('paste-grid-tbody');
+            const cols = getPasteColumns();
+            const currentCount = tbody.querySelectorAll('tr').length;
+            let html = '';
+            for (let i = 0; i < count; i++) {
+                html += createPasteGridRowHTML(currentCount + i, cols);
+            }
+            tbody.insertAdjacentHTML('beforeend', html);
+            updatePasteRowCounter();
+        }
+
+        window.clearPasteGrid = function() {
+            renderPasteGrid(DEFAULT_PASTE_ROWS);
+            updatePastePreview();
+            focusPasteCell(0, 0);
+        }
+
+        function updatePasteRowCounter() {
+            const tbody = document.getElementById('paste-grid-tbody');
+            const count = tbody ? tbody.querySelectorAll('tr').length : 0;
+            const counterEl = document.getElementById('paste-row-counter');
+            if (counterEl) counterEl.innerText = `目前表格：${count} 行`;
+        }
+
+        function focusPasteCell(row, col) {
+            const input = document.querySelector(`#paste-grid-tbody input[data-row="${row}"][data-col="${col}"]`);
+            if (input) input.focus();
+        }
+
+        function initPasteGridEvents() {
+            const tbody = document.getElementById('paste-grid-tbody');
+            if (!tbody || tbody.dataset.bound === 'true') return;
+            tbody.dataset.bound = 'true';
+
+            tbody.addEventListener('input', () => {
+                updatePastePreview();
+            });
+
+            tbody.addEventListener('keydown', (e) => {
+                const target = e.target;
+                if (!target.classList.contains('paste-cell-input')) return;
+                const row = parseInt(target.dataset.row, 10);
+                const col = parseInt(target.dataset.col, 10);
+
+                if (e.key === 'Enter' || e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    const totalRows = tbody.querySelectorAll('tr').length;
+                    if (row + 1 >= totalRows) appendPasteGridRows(1);
+                    focusPasteCell(row + 1, col);
+                } else if (e.key === 'ArrowUp' && row > 0) {
+                    e.preventDefault();
+                    focusPasteCell(row - 1, col);
+                }
+            });
+
+            tbody.addEventListener('paste', (e) => {
+                const target = e.target;
+                if (!target.classList.contains('paste-cell-input')) return;
+
+                const clipboardText = (e.clipboardData || window.clipboardData).getData('text/plain');
+                if (!clipboardText) return;
+
+                // 若貼上內容含 Tab 或換行，則啟動試算表分欄／分行貼上
+                if (!clipboardText.includes('\t') && !clipboardText.includes('\n') && !clipboardText.includes('\r')) {
+                    return;
+                }
+
+                e.preventDefault();
+                const startRow = parseInt(target.dataset.row, 10);
+                const startCol = parseInt(target.dataset.col, 10);
+                const colsCount = getPasteColumns().length;
+
+                let lines = clipboardText.split(/\r?\n/);
+                while (lines.length > 0 && lines[lines.length - 1].trim() === '') {
+                    lines.pop();
+                }
+                if (lines.length === 0) return;
+
+                // 若首列為標題列（例如「學號 姓名 時間」），自動略過
+                const firstRowCols = lines[0].split('\t').map(c => c.trim());
+                if (isHeaderRow(firstRowCols)) {
+                    lines.shift();
+                }
+                if (lines.length === 0) return;
+
+                const neededRows = startRow + lines.length;
+                const currentRows = tbody.querySelectorAll('tr').length;
+                if (neededRows > currentRows) {
+                    appendPasteGridRows(neededRows - currentRows);
+                }
+
+                const rowsEl = tbody.querySelectorAll('tr');
+                lines.forEach((line, rOffset) => {
+                    const values = line.includes('\t')
+                        ? line.split('\t').map(v => v.trim())
+                        : (line.includes(',') ? line.split(',').map(v => v.trim()) : [line.trim()]);
+
+                    const tr = rowsEl[startRow + rOffset];
+                    if (!tr) return;
+                    const inputs = tr.querySelectorAll('.paste-cell-input');
+                    values.forEach((val, cOffset) => {
+                        const targetCol = startCol + cOffset;
+                        if (targetCol < colsCount && inputs[targetCol]) {
+                            inputs[targetCol].value = val;
+                        }
+                    });
+                });
+
+                updatePastePreview();
+            });
+        }
+
+        window.openPasteModal = function() {
+            const editClass = document.getElementById('edit-class-select').value;
+            document.getElementById('paste-single-tab').innerText = `📄 貼上目前班別 (${editClass})`;
+            setPasteMode('single');
+            document.getElementById('paste-modal').classList.add('active');
+            initPasteGridEvents();
+            setTimeout(() => focusPasteCell(0, 0), 60);
+        }
+
+        window.closePasteModal = function() {
+            document.getElementById('paste-modal').classList.remove('active');
+        }
+
+        window.setPasteMode = function(mode) {
+            pasteMode = mode;
+            const editClass = document.getElementById('edit-class-select').value;
+            document.getElementById('paste-single-tab').classList.toggle('active', mode === 'single');
+            document.getElementById('paste-bulk-tab').classList.toggle('active', mode === 'bulk');
+            document.getElementById('paste-single-options').style.display = mode === 'single' ? 'flex' : 'none';
+            document.getElementById('paste-bulk-options').style.display = mode === 'bulk' ? 'flex' : 'none';
+
+            const hintEl = document.getElementById('paste-hint');
+            const confirmBtn = document.getElementById('paste-confirm-btn');
+
+            if (mode === 'single') {
+                hintEl.innerHTML = `
+                    <strong>單班試算表貼上（目標：${editClass} 班）</strong>：點擊下方任意儲存格後按 <code>Ctrl+V</code> 貼上（欄位順序：<strong>學號｜姓名｜時間</strong>，時間可留空；若超過 36 行將自動擴充）。
+                `;
+                confirmBtn.innerText = '✅ 匯入至編輯表格';
+                confirmBtn.style.background = '#2563eb';
+            } else {
+                hintEl.innerHTML = `
+                    <strong>全校／多班試算表貼上（直接批次更新至雲端）</strong>：點擊下方任意儲存格後按 <code>Ctrl+V</code> 貼上（欄位順序：<strong>班別｜學號｜姓名｜時間</strong>，未列出的班別不受影響）。
+                `;
+                confirmBtn.innerText = '☁️ 確認並批次更新至雲端';
+                confirmBtn.style.background = '#059669';
+            }
+
+            renderPasteGrid(DEFAULT_PASTE_ROWS);
+            initPasteGridEvents();
+            updatePastePreview();
+            setTimeout(() => focusPasteCell(0, 0), 50);
+        }
+
+        function readPasteGridSingle() {
+            const rows = document.querySelectorAll('#paste-grid-tbody tr');
+            const result = [];
+            let autoNo = 1;
+
+            rows.forEach(tr => {
+                const inputs = tr.querySelectorAll('.paste-cell-input');
+                const rawNo = inputs[0].value.trim();
+                const name = inputs[1].value.trim();
+                const rawTime = inputs[2].value.trim();
+
+                if (!rawNo && !name && !rawTime) return;
+                if (!name) return;
+
+                const classNo = rawNo ? (rawNo.replace(/[^\d]/g, '') || rawNo) : String(autoNo);
+                const numericNo = parseInt(classNo, 10);
+                autoNo = !isNaN(numericNo) ? Math.max(autoNo, numericNo + 1) : autoNo + 1;
+
+                result.push({
+                    classNo: String(classNo),
+                    name,
+                    time: normalizeTimeStr(rawTime)
+                });
+            });
+            return result;
+        }
+
+        function readPasteGridBulk() {
+            const rows = document.querySelectorAll('#paste-grid-tbody tr');
+            const grouped = {};
+            const invalidClasses = new Set();
+
+            rows.forEach(tr => {
+                const inputs = tr.querySelectorAll('.paste-cell-input');
+                const rawCls = inputs[0].value.trim();
+                const rawNo = inputs[1].value.trim();
+                const name = inputs[2].value.trim();
+                const rawTime = inputs[3].value.trim();
+
+                if (!rawCls && !rawNo && !name && !rawTime) return;
+                if (!rawCls || !name) return;
+
+                const cls = rawCls.toUpperCase().replace(/班$/, '').trim();
+                if (!classList.includes(cls)) {
+                    invalidClasses.add(cls);
+                    return;
+                }
+
+                if (!grouped[cls]) grouped[cls] = [];
+                const classNo = rawNo ? (rawNo.replace(/[^\d]/g, '') || rawNo) : String(grouped[cls].length + 1);
+                grouped[cls].push({
+                    classNo: String(classNo),
+                    name,
+                    time: normalizeTimeStr(rawTime)
+                });
+            });
+
+            return { grouped, invalidClasses: Array.from(invalidClasses) };
+        }
+
+        window.updatePastePreview = function() {
+            const previewEl = document.getElementById('paste-preview');
+            if (!previewEl) return;
+
+            if (pasteMode === 'single') {
+                const parsed = readPasteGridSingle();
+                if (parsed.length === 0) {
+                    previewEl.innerHTML = '等待貼上或輸入資料（預設 36 行，貼上更多資料會自動增加行數）...';
+                } else {
+                    const sample = parsed.slice(0, 4).map(s => `${s.classNo}號 ${s.name}${s.time ? ' (' + s.time + ')' : ''}`).join('、');
+                    previewEl.innerHTML = `✅ 已識別 <strong>${parsed.length}</strong> 位學生：${sample}${parsed.length > 4 ? ' ...' : ''}`;
+                }
+            } else {
+                const { grouped, invalidClasses } = readPasteGridBulk();
+                const classesFound = Object.keys(grouped).sort();
+                const totalStudents = classesFound.reduce((sum, c) => sum + grouped[c].length, 0);
+
+                if (classesFound.length === 0 && invalidClasses.length === 0) {
+                    previewEl.innerHTML = '等待貼上或輸入資料（請依序填入：班別｜學號｜姓名｜時間）...';
+                } else if (classesFound.length === 0) {
+                    previewEl.innerHTML = `⚠️ 未偵測到有效班別（1A–5E），已略過：${invalidClasses.join('、')}`;
+                } else {
+                    const summary = classesFound.map(c => `${c}(${grouped[c].length}人)`).join('、');
+                    let html = `✅ 共識別 <strong>${classesFound.length}</strong> 班、<strong>${totalStudents}</strong> 位學生：<br>${summary}`;
+                    if (invalidClasses.length > 0) {
+                        html += `<br><span style="color:#dc2626;">⚠️ 已略過不支援的班別：${invalidClasses.join('、')}</span>`;
+                    }
+                    previewEl.innerHTML = html;
+                }
+            }
+        }
+
+        window.confirmPasteImport = async function() {
+            if (pasteMode === 'single') {
+                const parsed = readPasteGridSingle();
+                if (parsed.length === 0) return alert("表格內沒有有效的學生資料，請先貼上或輸入姓名。");
+
+                const editClass = document.getElementById('edit-class-select').value;
+                const importMode = document.querySelector('input[name="paste-single-mode"]:checked').value;
+                const keepTime = document.getElementById('paste-keep-time-single').checked;
+
+                const existingMap = {};
+                const currentRows = document.querySelectorAll('#schedule-tbody tr');
+                currentRows.forEach(row => {
+                    const no = row.querySelector('.input-no').value.trim();
+                    const time = row.querySelector('.input-time').value.trim();
+                    const state = row.querySelector('.input-state').value;
+                    if (no) existingMap[no] = { time, state };
+                });
+
+                const tbody = document.getElementById('schedule-tbody');
+                if (importMode === 'replace') {
+                    tbody.innerHTML = '';
+                }
+
+                parsed.forEach(stu => {
+                    const prev = existingMap[stu.classNo];
+                    const finalTime = stu.time || (keepTime && prev && prev.time ? prev.time : '09:00');
+                    const finalState = (importMode === 'replace' && keepTime && prev && prev.state) ? prev.state : 'pending';
+                    tbody.insertAdjacentHTML('beforeend', generateRowHTML(stu.classNo, stu.name, finalTime, finalState));
+                });
+
+                closePasteModal();
+                alert(`✅ 已將 ${parsed.length} 位學生匯入 ${editClass} 班編輯表格！\n請確認無誤後，點擊下方「💾 儲存此班名單至雲端」。`);
+            } else {
+                const { grouped } = readPasteGridBulk();
+                const classesFound = Object.keys(grouped).sort();
+                if (classesFound.length === 0) return alert("找不到有效的班別及學生資料，請確認欄位順序（班別｜學號｜姓名｜時間）。");
+
+                const totalStudents = classesFound.reduce((sum, c) => sum + grouped[c].length, 0);
+                const keepTime = document.getElementById('paste-keep-time-bulk').checked;
+
+                if (!confirm(`確定要一次過更新以下 ${classesFound.length} 個班別（共 ${totalStudents} 位學生）並儲存至雲端嗎？\n\n班別：${classesFound.join('、')}`)) {
+                    return;
+                }
+
+                const batch = writeBatch(db);
+                classesFound.forEach(cls => {
+                    const existingRoom = systemData[cls] || { status: 'free', startTime: null, currentStudent: null, lockedNextClassNo: null, needsSupport: false, schedule: [] };
+                    const existingMap = {};
+                    (existingRoom.schedule || []).forEach(s => {
+                        if (s.classNo) existingMap[String(s.classNo)] = s;
+                    });
+
+                    const newSchedule = grouped[cls].map(stu => {
+                        const prev = existingMap[String(stu.classNo)];
+                        return {
+                            classNo: String(stu.classNo),
+                            name: stu.name,
+                            time: stu.time || (keepTime && prev && prev.time ? prev.time : '09:00'),
+                            state: 'pending'
+                        };
+                    });
+
+                    const ref = doc(db, 'classes', cls);
+                    batch.set(ref, {
+                        status: existingRoom.status || 'free',
+                        startTime: existingRoom.startTime || null,
+                        currentStudent: existingRoom.currentStudent || null,
+                        lockedNextClassNo: existingRoom.lockedNextClassNo || null,
+                        needsSupport: existingRoom.needsSupport || false,
+                        schedule: newSchedule
+                    }, { merge: true });
+                });
+
+                try {
+                    await batch.commit();
+                    closePasteModal();
+                    alert(`✅ 成功批次更新 ${classesFound.length} 個班別（共 ${totalStudents} 位學生）至雲端！`);
+                    setTimeout(() => loadScheduleEditor(), 300);
+                } catch (e) {
+                    console.error(e);
+                    alert("批次更新失敗，請檢查網絡連線。");
+                }
+            }
+        }
+
+        // =======================
+        // 動態表格編輯器
+        // =======================
+        window.loadScheduleEditor = function() {
+            const editClass = document.getElementById('edit-class-select').value;
+            const container = document.getElementById('editor-table-container');
+            let room = systemData[editClass] || { schedule: [] };
+            let schedule = room.schedule || [];
+            
+            let html = `
+                <table class="editor-table">
+                    <thead><tr><th style="width:40px;">順序</th><th style="width:15%;">學號</th><th style="width:30%;">學生姓名</th><th style="width:25%;">預約時間</th><th style="width:20%;">操作</th></tr></thead>
+                    <tbody id="schedule-tbody">
+            `;
+            if (schedule.length === 0) { html += generateRowHTML("", "", "09:00", "pending"); } 
+            else { schedule.forEach(stu => { html += generateRowHTML(stu.classNo, stu.name, stu.time, stu.state); }); }
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+            
+            initDragAndDrop(); 
+        }
+
+        function generateRowHTML(no, name, time, state) {
+            return `<tr draggable="true">
+                <td class="drag-handle" title="按住拖曳以改變次序">&#9776;</td>
+                <td><input type="number" class="input-no" value="${no}" placeholder="例: 1"></td>
+                <td><input type="text" class="input-name" value="${name}" placeholder="請輸入姓名"></td>
+                <td><input type="time" class="input-time" value="${time}"></td>
+                <td>
+                    <button class="btn-delete-row" onclick="this.closest('tr').remove()">🗑️ 刪除</button>
+                    <input type="hidden" class="input-state" value="${state}">
+                </td>
+            </tr>`;
+        }
+
+        window.addNewStudentRow = function() {
+            const tbody = document.getElementById('schedule-tbody');
+            if(tbody) tbody.insertAdjacentHTML('beforeend', generateRowHTML("", "", "09:00", "pending"));
+        }
+
+        window.sortEditor = function(type) {
+            const tbody = document.getElementById('schedule-tbody');
+            if(!tbody) return;
+            let rows = Array.from(tbody.querySelectorAll('tr'));
+            rows.sort((a, b) => {
+                if(type === 'classNo') {
+                    let valA = parseInt(a.querySelector('.input-no').value) || 0;
+                    let valB = parseInt(b.querySelector('.input-no').value) || 0;
+                    return valA - valB;
+                } else if (type === 'time') {
+                    let valA = a.querySelector('.input-time').value || "";
+                    let valB = b.querySelector('.input-time').value || "";
+                    return valA.localeCompare(valB);
+                }
+            });
+            rows.forEach(row => tbody.appendChild(row));
+        }
+
+        window.applyAutoSchedule = function() {
+            const startTime = document.getElementById('auto-start-time').value; 
+            const duration = parseInt(document.getElementById('auto-duration').value) || 10;
+            const bufferCount = parseInt(document.getElementById('auto-buffer-count').value) || 5;
+            const bufferTime = parseInt(document.getElementById('auto-buffer-time').value) || 15;
+
+            if (!startTime) return alert("請輸入首位時間！");
+
+            let [hours, mins] = startTime.split(':').map(Number);
+            let currentTime = new Date(2000, 0, 1, hours, mins); 
+
+            const rows = document.querySelectorAll('#schedule-tbody tr');
+            let studentCount = 0;
+
+            rows.forEach((row) => {
+                if (studentCount > 0 && studentCount % bufferCount === 0) {
+                    currentTime.setMinutes(currentTime.getMinutes() + bufferTime);
+                }
+
+                let h = String(currentTime.getHours()).padStart(2, '0');
+                let m = String(currentTime.getMinutes()).padStart(2, '0');
+                row.querySelector('.input-time').value = `${h}:${m}`;
+
+                currentTime.setMinutes(currentTime.getMinutes() + duration);
+                studentCount++;
+            });
+            alert("✅ 自動排程已套用至畫面上，請檢查確認後，點擊最下方「儲存此班名單至雲端」。");
+        }
+
+        function initDragAndDrop() {
+            const tbody = document.getElementById('schedule-tbody');
+            if (!tbody) return;
+            let draggedRow = null;
+
+            tbody.addEventListener('dragstart', function (e) {
+                draggedRow = e.target.closest('tr');
+                if (draggedRow) setTimeout(() => draggedRow.classList.add('dragging'), 0);
+            });
+
+            tbody.addEventListener('dragend', function () {
+                if (draggedRow) { draggedRow.classList.remove('dragging'); draggedRow = null; }
+            });
+
+            tbody.addEventListener('dragover', function (e) {
+                e.preventDefault(); 
+                const afterElement = getDragAfterElement(tbody, e.clientY);
+                const tr = e.target.closest('tr');
+                if (draggedRow && tr && draggedRow !== tr) {
+                    if (afterElement == null) tbody.appendChild(draggedRow);
+                    else tbody.insertBefore(draggedRow, afterElement);
+                }
+            });
+        }
+
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('tr:not(.dragging)')];
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                if (offset < 0 && offset > closest.offset) return { offset: offset, element: child };
+                else return closest;
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        window.saveClassData = async function() {
+            const editClass = document.getElementById('edit-class-select').value;
+            const rows = document.getElementById('schedule-tbody').querySelectorAll('tr');
+            let newSchedule = [];
+            rows.forEach(row => {
+                const no = row.querySelector('.input-no').value.trim();
+                const name = row.querySelector('.input-name').value.trim();
+                const time = row.querySelector('.input-time').value.trim();
+                const state = row.querySelector('.input-state').value;
+                if (no !== "" && name !== "") newSchedule.push({ classNo: no, name: name, time: time || "09:00", state: state });
+            });
+            let currentRoomData = systemData[editClass] || { status: 'free', startTime: null, currentStudent: null, lockedNextClassNo: null, needsSupport: false };
+            currentRoomData.schedule = newSchedule;
+            try { await updateFirebase(editClass, currentRoomData); alert(`✅ ${editClass} 班名單及順序儲存成功！`); } 
+            catch(e) { alert("儲存失敗！"); }
+        }
+
+        // =======================
+        // 列印/匯出時間表功能
+        // =======================
+        window.printSchedule = function() {
+            const editClass = document.getElementById('edit-class-select').value;
+            let room = systemData[editClass];
+
+            if (!room || !room.schedule || room.schedule.length === 0) {
+                alert("此班尚未建立名單，無法列印。");
+                return;
+            }
+
+            let sortedSchedule = [...room.schedule].sort((a, b) => a.time.localeCompare(b.time));
+
+            let printWindow = window.open('', '_blank');
+            let html = `
+                <!DOCTYPE html>
+                <html lang="zh-HK">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>${editClass} 班家長日面見時間表</title>
+                    <style>
+                        body { font-family: "Microsoft JhengHei", "PingFang HK", sans-serif; padding: 0; margin: 0; color: #000; }
+                        h1 { text-align: center; font-size: 16pt; margin: 10px 0 5px 0; }
+                        p { text-align: center; font-size: 11pt; margin: 0 0 10px 0; color: #555; }
+                        table { width: 100%; border-collapse: collapse; }
+                        th, td { border: 1px solid #000; padding: 4px 8px; text-align: center; font-size: 11pt; line-height: 1.2; }
+                        th { background-color: #f0f0f0; font-weight: bold; }
+                        .text-left { text-align: left; padding-left: 15px; }
+                        @media print {
+                            @page { size: A4; margin: 10mm; }
+                            html, body { height: 99%; }
+                            button { display: none; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <h1>${editClass} 班家長日面見時間表</h1>
+                    <p>列印時間：${new Date().toLocaleString('zh-HK')}</p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 20%;">面見時間</th>
+                                <th style="width: 15%;">學號</th>
+                                <th style="width: 25%;">學生姓名</th>
+                                <th style="width: 40%;">備注</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            sortedSchedule.forEach(stu => {
+                html += `
+                    <tr>
+                        <td><strong>${stu.time}</strong></td>
+                        <td>${stu.classNo}</td>
+                        <td class="text-left">${stu.name}</td>
+                        <td></td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+                    <script>
+                        window.onload = function() { window.print(); }
+                    <\/script>
+                </body>
+                </html>
+            `;
+
+            printWindow.document.write(html);
+            printWindow.document.close();
+        }
+
+
+        // =======================
+        // 渲染介面
+        // =======================
+        function renderAll() {
+            renderFloorTabs('floor-tabs-container'); renderFloorTabs('floor-tabs-container-info');
+            renderAdminGrid(); renderInfoGrid(); renderMasterGrid();
+            if (myClass) renderSingleTeacherPanel();
+            
+            if (document.getElementById('view-feedback-list').classList.contains('active')) {
+                renderFeedbackList();
+            }
+            
+            updateTimersUI(); 
+        }
+
+        function renderFloorTabs(containerId) {
+            const container = document.getElementById(containerId);
+            if(!container) return;
+            container.innerHTML = '';
+            Object.keys(floorMap).forEach(floor => {
+                const btn = document.createElement('button');
+                btn.className = `floor-btn ${floor === currentFloor ? 'active' : ''}`;
+                btn.innerText = floor;
+                btn.onclick = () => switchFloor(floor);
+                container.appendChild(btn);
+            });
+        }
+
+        function getStatusText(status) {
+            if(status === 'busy') return '🔴 正在面見';
+            if(status === 'break') return '🟡 小休中';
+            return '🟢 空閒中';
+        }
+        function getStatusPillClass(status) {
+            if(status === 'busy') return 'pill-busy';
+            if(status === 'break') return 'pill-break';
+            return 'pill-free';
+        }
+
+        function renderAdminGrid() {
+            const grid = document.getElementById('admin-grid');
+            if (!grid) return; 
+
+            const scrollPositions = {};
+            grid.querySelectorAll('.student-list').forEach(list => {
+                const cls = list.getAttribute('data-class');
+                if (cls) scrollPositions[cls] = list.scrollTop;
+            });
+
+            grid.innerHTML = '';
+            floorMap[currentFloor].forEach((className) => {
+                const room = systemData[className] || { status: 'free', schedule: [], needsSupport: false };
+                const lockedNext = getLockedNextStudentObj(room);
+                const card = document.createElement('div');
+                card.className = `admin-card ${room.needsSupport ? 'support-alert' : ''}`;
+
+                let isEditMode = adminEditMode[className] === true;
+                let scheduleHTML = `<div class="student-list" data-class="${className}">`;
+                
+                if (!room.schedule || room.schedule.length === 0) { 
+                    scheduleHTML += `<div style="text-align:center; padding: 20px; color: #94a3b8;">此班尚未建立名單</div>`; 
+                } 
+                else {
+                    room.schedule.forEach(stu => {
+                        let isNextClass = (lockedNext && lockedNext.classNo === stu.classNo) ? 'is-next-inline' : '';
+                        let clickAction = isEditMode 
+                            ? `openStateModal('${className}', '${stu.classNo}', '${stu.name}')` 
+                            : `advanceStudentState('${className}', '${stu.classNo}')`;
+
+                        scheduleHTML += `<div class="student-row s-${stu.state} ${isNextClass}" onclick="${clickAction}">
+                                <span>🕒 ${stu.time} | ${stu.classNo}號 ${stu.name}</span></div>`;
+                    });
+                }
+                scheduleHTML += `</div>`;
+                
+                let supportBadge = room.needsSupport ? `<div class="support-badge">🚨 請求支援 🚨</div>` : '';
+
+                card.innerHTML = `
+                    <div class="a-header" style="${room.needsSupport ? 'background-color: #fee2e2; border-radius: 12px; padding: 10px; border: 2px solid #ef4444;' : ''}">
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <div class="a-class-name">${className}</div>
+                            <div class="status-pill ${getStatusPillClass(room.status)}">${getStatusText(room.status)}</div>
+                            ${supportBadge}
+                        </div>
+                        <div style="display: flex; gap: 5px;">
+                            <button class="btn-edit-mode ${isEditMode ? 'active' : ''}" onclick="toggleEditMode('${className}')">
+                                ${isEditMode ? '✅ 完成' : '✏️ 修改'}
+                            </button>
+                            <button class="btn-undo" onclick="undoLastAction('${className}')" ${!room.historySnapshot ? 'disabled' : ''}>↩️ 復原</button>
+                        </div>
+                    </div>${scheduleHTML}`;
+
+                grid.appendChild(card);
+            });
+
+            grid.querySelectorAll('.student-list').forEach(list => {
+                const cls = list.getAttribute('data-class');
+                if (cls && scrollPositions[cls] !== undefined) {
+                    list.scrollTop = scrollPositions[cls];
+                }
+            });
+        }
+
+        function renderInfoGrid() {
+            const grid = document.getElementById('info-grid');
+            if (!grid) return; grid.innerHTML = '';
+            
+            const currentClasses = floorMap[currentFloor];
+            if (currentClasses.length === 1) {
+                grid.classList.add('single-layout');
+            } else {
+                grid.classList.remove('single-layout');
+            }
+
+            currentClasses.forEach((className) => {
+                const room = systemData[className] || { status: 'free', schedule: [] };
+                const lockedNext = getLockedNextStudentObj(room);
+                const currentName = room.currentStudent ? `${room.currentStudent.classNo}號 ${room.currentStudent.name}` : '無';
+                
+                const nextName = lockedNext ? `${lockedNext.classNo}號 ${lockedNext.name}` : '目前無人等候';
+                
+                let curStatusHtml = room.status === 'break' ? '🟡 老師稍事休息，請稍候' : (room.status === 'free' ? '🟢 目前空閒，準備叫號' : `🔴 正在面見：<strong>${currentName}</strong>`);
+                const card = document.createElement('div'); card.className = `info-card ${room.status}`;
+                card.innerHTML = `<div class="i-class">${className} 班</div><div class="i-current">${curStatusHtml}</div>
+                    <div class="i-next-box"><div class="i-next-title">🔜 下位面見家長</div><div class="i-next-name">${nextName}</div></div>`;
+                grid.appendChild(card);
+            });
+        }
+
+        function renderMasterGrid() {
+            const grid = document.getElementById('master-grid');
+            if (!grid) return; grid.innerHTML = '';
+            classList.forEach((className) => {
+                const room = systemData[className] || { status: 'free', schedule: [], needsSupport: false };
+                const waitingCount = (room.schedule || []).filter(s => s.state === 'registered').length;
+                
+                const card = document.createElement('div'); 
+                card.className = `admin-card ${room.needsSupport ? 'support-alert' : ''}`;
+                card.style.borderTop = `6px solid ${room.status === 'busy' ? '#ef4444' : (room.status === 'break' ? '#f59e0b' : '#10b981')}`;
+                
+                let supportBadge = room.needsSupport ? `<div class="support-badge" style="margin-top: 10px; width: 100%; box-sizing: border-box; text-align: center;">🚨 請求支援 🚨</div>` : '';
+
+                card.innerHTML = `
+                    <div style="font-size:2.2em; font-weight:900; color: ${room.needsSupport ? '#dc2626' : '#1e293b'};">${className}</div>
+                    ${supportBadge}
+                    <div style="font-size: 1.1em; color: #475569; margin-top: 15px;">等候人數: <strong style="color: #f59e0b; font-size: 1.4em;">${waitingCount}</strong></div>
+                    <div class="timer-display" data-class="${className}" style="font-size:2.5em; font-weight:bold; font-family:monospace; margin:10px 0; color: ${room.needsSupport ? '#dc2626' : '#333'}">00:00</div>
+                    <div style="font-size:1.1em; color:#475569; font-weight:bold;">${getStatusText(room.status)}</div>`;
+                grid.appendChild(card);
+            });
+        }
+
+        // === 班主任面板 (左右佈局 + 右側檢視清單) ===
+        function renderSingleTeacherPanel() {
+            if (!myClass) return;
+            const room = systemData[myClass] || { status: 'free', schedule: [], needsSupport: false };
+            const lockedNext = getLockedNextStudentObj(room);
+            const card = document.getElementById('single-teacher-card');
+            const extraControls = document.getElementById('teacher-extra-controls');
+            
+            let studentInfoHTML = '';
+            if (room.status === 'busy' && room.currentStudent) {
+                studentInfoHTML = `<div class="t-student-info">正在面見：${room.currentStudent.classNo}號 ${room.currentStudent.name}</div>`;
+            } else if (room.status === 'break') {
+                studentInfoHTML = `<div class="t-student-info" style="color:#854d0e; background: #fef3c7;">☕ 小休狀態中</div>`;
+            }
+
+            let nextInfo = lockedNext ? `🔜 下一位：${lockedNext.time} (${lockedNext.classNo}號 ${lockedNext.name})` : `目前無人登記等候`;
+            
+            let centerText = '';
+            if (room.status === 'free') centerText = '🟢 空閒中 (等待登記處安排入內)';
+            else if (room.status === 'busy') centerText = '🔴 正在面見 (請在下方按結束)';
+            else if (room.status === 'break') centerText = '🟡 小休中 (請點擊下方結束小休)';
+
+            let supportOverlay = '';
+            if (room.needsSupport) {
+                supportOverlay = `
+                    <div style="position: absolute; top: -8px; left: -8px; right: -8px; bottom: -8px; border: 8px solid #ef4444; border-radius: 44px; animation: flash-border 0.8s infinite alternate; pointer-events: none; z-index: 10;"></div>
+                    <div style="background: #ef4444; color: white; padding: 12px 30px; border-radius: 30px; font-size: 1.6em; font-weight: 900; position: absolute; top: -25px; animation: pulse-opacity 0.8s infinite alternate; box-shadow: 0 8px 20px rgba(239,68,68,0.6); z-index: 11; letter-spacing: 2px;">
+                        🚨 已發出支援請求 🚨
+                    </div>
+                `;
+            }
+
+            card.className = `teacher-card ${room.status}`;
+            card.innerHTML = `
+                ${supportOverlay}
+                <div style="font-size: 1.3em; font-weight: bold; background: rgba(0,0,0,0.15); padding: 8px 16px; border-radius: 15px; margin-bottom: 20px; position:relative; z-index:5;">
+                    ${nextInfo}
+                </div>
+                <div class="t-class-name" style="position:relative; z-index:5;">${myClass}</div>
+                <div class="t-timer timer-display" data-class="${myClass}" style="position:relative; z-index:5;">00:00</div>
+                ${studentInfoHTML}
+                <div style="font-size: 1.2em; font-weight: 700; margin-top: 15px; background: rgba(255,255,255,0.25); padding: 8px 20px; border-radius: 50px; position:relative; z-index:5;">
+                    ${centerText}
+                </div>
+            `;
+
+            let actionsHtml = '';
+            if (room.status === 'free') {
+                actionsHtml = `
+                    <button class="btn-t-action btn-t-break" onclick="setBreakStatus()">☕ 切換為小休</button>
+                    <button class="btn-t-action btn-t-feedback" onclick="openFeedbackModal()">📝 填寫意見</button>
+                `;
+            } else if (room.status === 'busy') {
+                actionsHtml = `
+                    <button class="btn-t-action btn-t-main" onclick="toggleTeacherStatus()">🟢 結束本次面見</button>
+                    <button class="btn-t-action btn-t-break" onclick="finishAndBreak()">☕ 結束面見並轉為小休</button>
+                    <button class="btn-t-action btn-t-feedback" onclick="openFeedbackModal()">📝 填寫目前家長意見</button>
+                `;
+            } else if (room.status === 'break') {
+                actionsHtml = `
+                    <button class="btn-t-action btn-t-break" style="background:#fef3c7;" onclick="setBreakStatus()">🔙 結束小休 (轉為空閒)</button>
+                    <button class="btn-t-action btn-t-feedback" onclick="openFeedbackModal()">📝 補填意見</button>
+                `;
+            }
+            
+            let supportBtnText = room.needsSupport ? '✅ 支援已抵達 (點擊取消警報)' : '🆘 要求緊急支援';
+            let supportBtnClass = room.needsSupport ? 'btn-t-support-active' : 'btn-t-support';
+
+            extraControls.innerHTML = `
+                ${actionsHtml}
+                <hr style="border: 0; border-top: 2px dashed #e2e8f0; width: 100%; margin: 5px 0;">
+                <button class="btn-t-action ${supportBtnClass}" onclick="toggleSupportRequest()">${supportBtnText}</button>
+            `;
+
+            renderTeacherReadonlyList(room);
+        }
+
+        function renderTeacherReadonlyList(room) {
+            const container = document.getElementById('teacher-readonly-list');
+            if (!container) return;
+
+            let html = `<h3 style="margin-top:0; color:#1e293b; text-align:center; border-bottom: 2px solid #f1f5f9; padding-bottom:10px;">📋 本班登記及面見狀況</h3><div class="student-list" style="margin:0; height: 100%; max-height: 500px; overflow-y: auto;">`;
+            
+            if (!room.schedule || room.schedule.length === 0) {
+                html += `<p style="text-align:center; color:#94a3b8; font-weight:bold; margin-top:20px;">尚未建立名單</p>`;
+            } else {
+                room.schedule.forEach(stu => {
+                    let lockedNext = getLockedNextStudentObj(room);
+                    let isNextClass = (lockedNext && lockedNext.classNo === stu.classNo) ? 'is-next-inline' : '';
+                    html += `
+                        <div class="student-row s-${stu.state} ${isNextClass}" style="cursor: default; pointer-events: none;">
+                            <span>🕒 ${stu.time} | ${stu.classNo}號 ${stu.name}</span>
+                        </div>
+                    `;
+                });
+            }
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        // =======================
+        // 查閱家長意見列表 (自動按班別學號排序)
+        // =======================
+        window.renderFeedbackList = function() {
+            const container = document.getElementById('feedback-container');
+            if(!container) return;
+            container.innerHTML = '';
+
+            if(feedbackData.length === 0) {
+                container.innerHTML = `<p style="color:#64748b; font-size:1.2em; grid-column: 1/-1;">目前系統中尚無符合條件的家長意見紀錄。</p>`;
+                return;
+            }
+
+            let sortedFeedback = [...feedbackData].sort((a, b) => {
+                const classA = a.className || "";
+                const classB = b.className || "";
+                if (classA !== classB) {
+                    return classA.localeCompare(classB); 
+                }
+                const noA = parseInt(a.classNo) || 999;
+                const noB = parseInt(b.classNo) || 999;
+                if (noA !== noB) {
+                    return noA - noB; 
+                }
+                const timeA = a.timestamp ? a.timestamp.toMillis() : 0;
+                const timeB = b.timestamp ? b.timestamp.toMillis() : 0;
+                return timeB - timeA; 
+            });
+
+            sortedFeedback.forEach(fb => {
+                const dateObj = fb.timestamp ? fb.timestamp.toDate() : new Date();
+                const timeString = dateObj.toLocaleString('zh-HK', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                const safeContent = fb.content.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/'/g, "\\'").replace(/\n/g, '\\n');
+
+                const html = `
+                    <div class="feedback-card">
+                        <div class="fb-header">
+                            <span class="fb-class">${fb.className}</span>
+                            <span class="fb-time">🕒 ${timeString}</span>
+                        </div>
+                        <div class="fb-student">👤 ${fb.classNo}號 ${fb.studentName}</div>
+                        <div class="fb-content">${fb.content}</div>
+                        <div class="fb-actions">
+                            <button class="btn-fb-edit" onclick="editFeedback('${fb.id}', \`${safeContent}\`, '${fb.className}', '${fb.classNo}')">✏️ 編輯</button>
+                            <button class="btn-fb-delete" onclick="deleteFeedback('${fb.id}')">🗑️ 刪除</button>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        function updateTimersUI() {
+            document.querySelectorAll('.timer-display').forEach(timerEl => {
+                const className = timerEl.getAttribute('data-class');
+                const room = systemData[className];
+                if (room && room.status === 'busy' && room.startTime) {
+                    const elapsedSecs = Math.floor((Date.now() - room.startTime) / 1000);
+                    timerEl.innerText = `${String(Math.floor(elapsedSecs / 60)).padStart(2, '0')}:${String(elapsedSecs % 60).padStart(2, '0')}`;
+                } else {
+                    timerEl.innerText = "00:00";
+                }
+            });
+        }
+        setInterval(updateTimersUI, 1000);
+
+    </script>
+</head>
+<body>
+
+    <h1>🏫 25-26 期終家長日面見提示系統</h1>
+
+    <div class="nav-tabs">
+        <button id="btn-tab-admin" class="nav-btn active" onclick="switchView('admin')">📋 等候室登記及安排面見</button>
+        <button id="btn-tab-info" class="nav-btn" onclick="switchView('info')">📺 等候室大螢幕</button>
+        <button id="btn-tab-teacher" class="nav-btn" onclick="switchView('teacher')">📱 班主任面見面版</button>
+        <button id="btn-tab-master" class="nav-btn" onclick="switchView('master')">🖥️ 系統總覽</button>
+        <button id="btn-tab-feedback-list" class="nav-btn" style="border-color:#3b82f6; color:#2563eb;" onclick="switchView('feedback-list')">📖 查閱意見</button>
+        <button id="btn-tab-setup" class="nav-btn" style="border-color:#10b981; color:#059669;" onclick="switchView('setup')">📝 班級名單與時間</button>
+    </div>
+
+    <div id="view-admin" class="view-section active">
+        <div class="floor-tabs" id="floor-tabs-container"></div>
+        <div id="admin-grid"></div>
+        <div style="display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin-top: 40px;">
+            <button class="btn-back" style="border-color: #3b82f6; color: #3b82f6; background: #fff;" onclick="sortAllByTime()">
+                🕒 所有班別以面見時間排序
+            </button>
+            <button class="btn-back" style="border-color: #ef4444; color: #ef4444; background: #fff;" onclick="resetDayStatus()">
+                ⚠️ 安全重設面見進度 (需輸入密碼)
+            </button>
+        </div>
+    </div>
+
+    <div id="view-info" class="view-section">
+        <div class="floor-tabs" id="floor-tabs-container-info"></div>
+        <div class="waiting-info-grid" id="info-grid"></div>
+    </div>
+
+    <div id="view-teacher" class="view-section">
+        <div id="teacher-setup" class="teacher-setup">
+            <h2>進入班主任操作面版</h2>
+            <select id="select-grade"><option value="1">一年級</option><option value="2">二年級</option><option value="3">三年級</option><option value="4">四年級</option><option value="5">五年級</option></select>
+            <select id="select-class"><option value="A">A 班</option><option value="B">B 班</option><option value="C">C 班</option><option value="D">D 班</option><option value="E">E 班</option></select>
+            <button class="btn-primary" onclick="enterTeacherPanel()">確認並進入</button>
+        </div>
+        
+        <div id="teacher-panel-view" class="single-teacher-panel">
+            <div class="teacher-panel-layout">
+                <div class="teacher-left-col">
+                    <div id="single-teacher-card"></div>
+                    <div id="teacher-extra-controls" class="teacher-actions-container"></div>
+                    <div style="text-align:center;">
+                        <button class="btn-back" onclick="exitTeacherPanel()">⬅️ 返回重新選擇課室</button>
+                    </div>
+                </div>
+                <div class="teacher-readonly-list teacher-right-col" id="teacher-readonly-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-master" class="view-section">
+        <div class="grid-container" id="master-grid" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));"></div>
+    </div>
+    
+    <div id="view-feedback-list" class="view-section">
+        <div class="setup-card" style="background: transparent; box-shadow: none; padding: 0;">
+            <h2 style="margin-top:0; color: #0f172a;">📖 家長意見紀錄總覽</h2>
+            <p style="color: #64748b; font-size: 1.1em; margin-bottom: 25px;">此處即時顯示全校老師輸入的家長面見備註（已自動依班別與學號排序）。</p>
+            <div id="feedback-container" class="grid-container" style="grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));">
+            </div>
+        </div>
+    </div>
+
+    <div id="view-setup" class="view-section">
+        <div class="setup-card">
+            <h2 style="margin-top:0;">📝 班級名單與面見時間編輯器</h2>
+            <p style="color: #64748b; font-size: 1.1em; margin-bottom: 15px;">你可以直接點擊最左方的「☰」符號並上下拖曳學生以改變排序，或直接從試算表批量貼上名單。</p>
+            
+            <select id="edit-class-select" style="padding:10px 15px; font-size:1.2em; border-radius:12px; border: 2px solid #cbd5e1; margin-bottom: 15px; width: 100%; max-width: 300px;" onchange="loadScheduleEditor()">
+                <script>
+                    const grades2 = [1,2,3,4,5]; const classes2 = ['A','B','C','D','E'];
+                    grades2.forEach(g => classes2.forEach(c => document.write(`<option value="${g}${c}">${g}${c} 班</option>`)));
+                </script>
+            </select>
+
+            <div style="display: flex; gap: 10px; margin-bottom: 20px; align-items: center; flex-wrap: wrap;">
+                <button class="btn-back" style="background: #eff6ff; border-color: #3b82f6; color: #1d4ed8;" onclick="openPasteModal()">📋 從試算表貼上名單及時間</button>
+                <button class="btn-back" style="background: #f1f5f9;" onclick="sortEditor('classNo')">🔢 按學號重新排序</button>
+                <button class="btn-back" style="background: #f1f5f9;" onclick="sortEditor('time')">🕒 按面見時間重新排序</button>
+            </div>
+
+            <div class="auto-schedule-box">
+                <strong style="color: #0f172a; width: 100%;">🤖 自動排程工具：</strong>
+                <label>首位時間: <input type="time" id="auto-start-time" value="09:00" class="auto-input" style="width: 110px;"></label>
+                <label>每 <input type="number" id="auto-duration" value="10" class="auto-input"> 分鐘一位</label>
+                <label>每面見 <input type="number" id="auto-buffer-count" value="5" class="auto-input"> 位後，</label>
+                <label>加入 <input type="number" id="auto-buffer-time" value="15" class="auto-input"> 分鐘小休</label>
+                <button class="btn-primary" style="padding: 10px 20px; border-radius: 10px; width: auto; font-size: 1em;" onclick="applyAutoSchedule()">⚡ 執行自動排程</button>
+            </div>
+
+            <div id="editor-table-container"></div>
+            
+            <div style="margin-top: 25px; display: flex; gap: 15px; flex-wrap: wrap;">
+                <button class="btn-primary" style="background: #10b981; width: auto; flex-grow: 1;" onclick="addNewStudentRow()">➕ 在表格最底新增一列</button>
+                <button class="btn-primary" style="background: #3b82f6; width: auto; flex-grow: 1;" onclick="printSchedule()">🖨️ 列印時間表</button>
+                <button class="btn-primary" style="background: #0f172a; width: auto; flex-grow: 2;" onclick="saveClassData()">💾 儲存此班名單至雲端</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 試算表貼上名單 Modal (互動表格版，預設 36 行) -->
+    <div id="paste-modal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 780px;">
+            <h3>📋 從試算表貼上名單及時間</h3>
+            <div class="paste-mode-tabs">
+                <button id="paste-single-tab" class="paste-tab-btn active" onclick="setPasteMode('single')">📄 貼上目前班別</button>
+                <button id="paste-bulk-tab" class="paste-tab-btn" onclick="setPasteMode('bulk')">🏫 全校／多班一次過貼上</button>
+            </div>
+
+            <div id="paste-hint" class="paste-hint"></div>
+
+            <div id="paste-single-options" class="paste-options">
+                <label><input type="radio" name="paste-single-mode" value="replace" checked> 覆蓋現有表格</label>
+                <label><input type="radio" name="paste-single-mode" value="append"> 附加於表格最底</label>
+                <label><input type="checkbox" id="paste-keep-time-single" checked> 時間留空時，保留同號學生原有預約時間</label>
+            </div>
+
+            <div id="paste-bulk-options" class="paste-options" style="display: none;">
+                <label><input type="checkbox" id="paste-keep-time-bulk" checked> 時間留空時，保留同號學生原有預約時間</label>
+            </div>
+
+            <div class="paste-toolbar">
+                <span id="paste-row-counter" style="font-size: 0.9em; font-weight: 700; color: #64748b;">目前表格：36 行</span>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="paste-tool-btn" onclick="appendPasteGridRows(10)">➕ 新增 10 行</button>
+                    <button type="button" class="paste-tool-btn" style="color: #dc2626;" onclick="clearPasteGrid()">🧹 清空表格</button>
+                </div>
+            </div>
+
+            <div class="paste-grid-wrapper">
+                <table class="paste-grid-table">
+                    <thead id="paste-grid-thead"></thead>
+                    <tbody id="paste-grid-tbody"></tbody>
+                </table>
+            </div>
+
+            <div id="paste-preview" class="paste-preview-box">等待貼上或輸入資料...</div>
+
+            <div class="modal-btns">
+                <button class="btn-back" style="padding:10px 20px; border-radius:10px;" onclick="closePasteModal()">取消</button>
+                <button id="paste-confirm-btn" class="btn-primary" style="width:auto; padding:10px 25px; border-radius:10px; font-size: 1.05em;" onclick="confirmPasteImport()">✅ 匯入至編輯表格</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="feedback-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h3>📝 紀錄/編輯家長意見</h3>
+            <div style="margin-bottom: 15px; text-align: left;">
+                <label style="color: #64748b; font-weight:bold; display:block; margin-bottom:8px;">關聯學生 (下拉可變更)：</label>
+                <select id="feedback-student-select" style="width: 100%; padding: 12px; border-radius: 10px; border: 2px solid #cbd5e1; font-size: 1.1em; outline: none;"></select>
+            </div>
+            <textarea id="feedback-text" placeholder="請輸入對這位家長的觀察、討論重點或後續跟進事項..."></textarea>
+            <div class="modal-btns">
+                <button class="btn-back" style="padding:10px 20px; border-radius:10px;" onclick="closeFeedbackModal()">取消</button>
+                <button class="btn-primary" style="width:auto; padding:10px 25px; border-radius:10px;" onclick="submitFeedback()">📤 儲存</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="state-modal" class="modal-overlay">
+        <div class="modal-content" style="text-align: center; max-width: 400px;">
+            <h3 style="color: #3b82f6;">✏️ 強制修改學生狀態</h3>
+            <p id="state-modal-student" style="font-weight: bold; margin-bottom: 20px; color: #0f172a; font-size: 1.2em;"></p>
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;">
+                <button class="btn-t-action" style="background: #f8fafc; border: 2px solid #e2e8f0; color: #64748b;" onclick="confirmStateEdit('pending')">未到達 (取消登記)</button>
+                <button class="btn-t-action" style="background: #fffbeb; border: 2px solid #fde68a; color: #d97706;" onclick="confirmStateEdit('registered')">⏳ 已登記 (等候中)</button>
+                <button class="btn-t-action" style="background: #f0fdf4; border: 2px solid #bbf7d0; color: #166534;" onclick="confirmStateEdit('finished')">✔️ 已面見 (完成)</button>
+            </div>
+            <button class="btn-back" onclick="closeStateModal()">取消</button>
+        </div>
+    </div>
+
+</body>
+</html>
